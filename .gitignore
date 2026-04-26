@@ -1,0 +1,10 @@
+.ace-tool/
+.env
+.env.*
+!.env.example
+web/.env
+mobile/.env
+web/.vitest/
+node_modules/
+dist/
+build/
