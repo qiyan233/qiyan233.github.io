@@ -3,7 +3,10 @@
  * from DOM elements.
  */
 
-import { type GetStyleInfo, initDesignMode } from '../../../../shared/design-mode';
+type GetStyleInfo = (resolved: { element: Element }) => {
+  className: string;
+  styles: Record<string, string> | null;
+};
 
 function rgbToHex(rgb: string): string {
   const match = rgb.match(/^rgba?\((\d+),\s*(\d+),\s*(\d+)(?:,\s*[\d.]+)?\)$/);
@@ -59,12 +62,22 @@ const getStyleInfo: GetStyleInfo = (resolved) => {
   return { className, styles };
 };
 
-const reselect = initDesignMode(getStyleInfo);
+if (import.meta.env.DEV) {
+  const modulePath = '../../../../shared/design-mode';
+  import(/* @vite-ignore */ modulePath)
+    .then(({ initDesignMode }) => {
+      const reselect = initDesignMode(getStyleInfo);
 
-// After Vite HMR replaces DOM nodes, re-find the selected element
-// so the design panel stays in sync.
-if (import.meta.hot) {
-  import.meta.hot.on('vite:afterUpdate', () => {
-    reselect();
-  });
+      // After Vite HMR replaces DOM nodes, re-find the selected element
+      // so the design panel stays in sync.
+      if (import.meta.hot) {
+        import.meta.hot.on('vite:afterUpdate', () => {
+          reselect();
+        });
+      }
+    })
+    .catch(() => {
+      // The shared design panel exists only inside the Create editor runtime.
+      // Public builds and standalone checkouts can safely skip it.
+    });
 }
